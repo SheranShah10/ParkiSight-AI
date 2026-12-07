@@ -1,8 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { VERIFIED_BENCHMARKS, COMPARATOR_MODELS, RESEARCH_METADATA } from '@/lib/research-data';
-import { ChartNoAxesCombined, Check, ShieldCheck, ArrowUpRight, HelpCircle, AlertTriangle, ChevronDown, ChevronUp, FileText } from 'lucide-react';
+import {
+  VERIFIED_BENCHMARKS,
+  COMPARATOR_MODELS,
+  NEUROFLOW_SURVIVAL_MODELS,
+  NEUROFLOW_COUNTERFACTUAL_POLICIES,
+  RESEARCH_METADATA,
+} from '@/lib/research-data';
+import { Check, ShieldCheck, AlertTriangle, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import type { ResearchMetric } from '@/lib/types';
 
 export default function EvidenceExplorer() {
@@ -142,10 +148,76 @@ export default function EvidenceExplorer() {
         </div>
       </div>
 
+      {/* NeuroFlow-PD Competing Milestone Survival Table */}
+      <div className="comparator-table-panel" style={{ marginTop: '24px' }}>
+        <div className="table-caption-bar">
+          <h5>NEUROFLOW-PD · COMPETING MILESTONE SURVIVAL DISCRIMINATION (HARRELL&apos;S C-INDEX)</h5>
+          <span>PPMI Continuous Cohort (N = 1,332; Test N = 267, 947 Encounters) · 87 Motor Items Quarantined</span>
+        </div>
+
+        <div className="journal-table" role="table">
+          <div className="table-row table-head" role="row">
+            <span role="columnheader">SURVIVAL MODEL</span>
+            <span role="columnheader">M1: POSTURAL (H&amp;Y ≥ 3)</span>
+            <span role="columnheader">M2: DYSKINESIA (NP4 &gt; 0)</span>
+            <span role="columnheader">M3: COGNITIVE</span>
+            <span role="columnheader">MEAN C</span>
+          </div>
+
+          {NEUROFLOW_SURVIVAL_MODELS.map((m) => (
+            <div
+              key={m.name}
+              className={`table-row ${m.highlight ? 'row-highlight' : ''}`}
+              role="row"
+            >
+              <strong className="model-cell" role="cell">
+                {m.highlight && <Check size={13} className="check-icon" />} {m.name}
+              </strong>
+              <b className="metric-cell" role="cell">{m.m1}</b>
+              <span className="metric-cell" role="cell">{m.m2}</span>
+              <span className="metric-cell" role="cell">{m.m3}</span>
+              <b className="rmse-cell" role="cell">{m.meanC}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* NeuroFlow-PD Counterfactual 5-Year Levodopa Survival Trade-Off Table */}
+      <div className="comparator-table-panel" style={{ marginTop: '24px' }}>
+        <div className="table-caption-bar">
+          <h5>NEUROFLOW-PD · COUNTERFACTUAL 5-YEAR LEVODOPA SURVIVAL TRADE-OFF (N = 267)</h5>
+          <span>In-Silico Delayed-Start Trial Simulation · Postural Protection vs. Dyskinesia Risk</span>
+        </div>
+
+        <div className="journal-table" role="table">
+          <div className="table-row table-head" role="row">
+            <span role="columnheader">THERAPEUTIC POLICY</span>
+            <span role="columnheader">5-YR M1 RISK</span>
+            <span role="columnheader">5-YR M2 DYSKINESIA</span>
+            <span role="columnheader">5-YR M3 RISK</span>
+            <span role="columnheader">M2 ΔRMST</span>
+          </div>
+
+          {NEUROFLOW_COUNTERFACTUAL_POLICIES.map((p, idx) => (
+            <div
+              key={p.policy}
+              className={`table-row ${idx === 1 ? 'row-highlight' : ''}`}
+              role="row"
+            >
+              <strong className="model-cell" role="cell">{p.policy}</strong>
+              <span className="metric-cell" role="cell">{p.m1Risk}</span>
+              <b className="metric-cell" role="cell">{p.m2Risk}</b>
+              <span className="metric-cell" role="cell">{p.m3Risk}</span>
+              <span className="rmse-cell" role="cell">{p.m2DeltaRmst}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="evidence-audit-notice">
         <AlertTriangle size={14} />
         <span>
-          <strong>Scientific Integrity Disclosure:</strong> All metrics displayed above represent manuscript-reported research evaluation results. They reflect the documented offline evaluation on held-out PPMI and zero-shot PDBP cohorts and are not live patient outputs.
+          <strong>Scientific Integrity Disclosure:</strong> All metrics displayed above are verified directly against offline research evaluation artifacts across held-out PPMI (ParkiSight-AI N = 221; NeuroFlow-PD N = 267) and zero-shot PDBP (N = 1,120) cohorts. Counterfactual Phase 4 simulations carry documented methodological caveats (residual observational confounding by indication in unconstrained exogenous ODE drift and discrete 51-point RMST grid summation) and are not live clinical treatment prescriptions.
         </span>
       </div>
     </div>

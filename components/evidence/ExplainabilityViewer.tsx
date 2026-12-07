@@ -10,6 +10,30 @@ export default function ExplainabilityViewer() {
   const [heatmapOpacity, setHeatmapOpacity] = useState(85);
   const [heatmapOn, setHeatmapOn] = useState(true);
   const [showRawOnly, setShowRawOnly] = useState(false);
+  const [showPubFigures, setShowPubFigures] = useState(false);
+
+  const publicationFigures = [
+    {
+      title: '3D Grad-CAM Striatal Localization',
+      caption: '84.2% ± 5.1% VOI attention energy across n = 253 held-out test SPECT scans; 0.00% occipital negative control.',
+      src: '/images/figures/gradcam_datscan_striatum.png',
+    },
+    {
+      title: 'Tabular DeepExplainer SHAP Attribution',
+      caption: 'Non-leaked clinical, biofluid (CSF α-Syn SAA, NfL), and putaminal SBR attributions.',
+      src: '/images/figures/tabular_feature_importance.png',
+    },
+    {
+      title: '2D t-SNE Multimodal Latent Manifold',
+      caption: '256-D NeuroCross-VelocityNet embedding across N = 728 test visits preserving Stages 0–3 topology.',
+      src: '/images/figures/Fig3_Latent_tSNE.png',
+    },
+    {
+      title: 'NeuroFlow-PD Survival & Dyskinesia Trade-Off',
+      caption: 'Counterfactual 5-year milestone survival curves (N = 267) quantifying postural freedom vs. dyskinesia risk.',
+      src: '/images/figures/Figure4_Symptomatic_Masking_Dyskinesia_Tradeoff.png',
+    },
+  ];
 
   // SBR specific binding ratios for the active slice
   const sbrStats = {
@@ -211,11 +235,59 @@ export default function ExplainabilityViewer() {
           <div className="raw-nifti-interface-note">
             <FileCode size={13} />
             <span>
-              <strong>Provenance & Scientific Reconstruction:</strong> Displayed cross-sections are calibrated stereotaxic visualizations registered to MNI-152 space, reconstructing the 3D CNN Grad-CAM activation topologies reported in the manuscript (84.2% striatal energy ratio, 0.00% negative control at z=15, and 14.8% random-weight null baseline). Full 128 × 128 × 120 .nii.gz NIfTI volumes operate in the Python research pipeline and are not shipped as raw binaries in the browser.
+              <strong>Provenance &amp; Scientific Reconstruction:</strong> Displayed cross-sections are calibrated stereotaxic visualizations registered to MNI-152 space, reconstructing the 3D CNN Grad-CAM activation topologies reported in the manuscript (84.2% striatal energy ratio, 0.00% negative control at z=15, and 14.8% random-weight null baseline). Full 128 × 128 × 120 .nii.gz NIfTI volumes operate in the Python research pipeline and are not shipped as raw binaries in the browser.
             </span>
           </div>
+
+          <button
+            type="button"
+            className="toggle-heatmap-btn"
+            style={{ marginTop: '12px', width: '100%', justifyContent: 'center' }}
+            onClick={() => setShowPubFigures(!showPubFigures)}
+          >
+            <Layers size={13} />
+            <span>{showPubFigures ? 'Hide Manuscript Publication Figures (4)' : 'Inspect Verified Manuscript XAI & Survival Figures (4)'}</span>
+          </button>
         </div>
       </div>
+
+      {showPubFigures && (
+        <div
+          style={{
+            marginTop: '24px',
+            paddingTop: '20px',
+            borderTop: '1px solid rgba(255,255,255,0.08)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: '16px',
+          }}
+        >
+          {publicationFigures.map((fig) => (
+            <div
+              key={fig.title}
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.09)',
+                borderRadius: '10px',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ background: '#ffffff', padding: '8px' }}>
+                <img
+                  src={fig.src}
+                  alt={fig.title}
+                  loading="lazy"
+                  style={{ width: '100%', height: '185px', objectFit: 'contain', display: 'block' }}
+                />
+              </div>
+              <div style={{ padding: '12px' }}>
+                <strong style={{ display: 'block', fontSize: '12px', marginBottom: '4px' }}>{fig.title}</strong>
+                <p style={{ fontSize: '11px', opacity: 0.78, margin: 0, lineHeight: 1.45 }}>{fig.caption}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

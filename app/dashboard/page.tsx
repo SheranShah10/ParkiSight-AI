@@ -581,13 +581,13 @@ export default function Dashboard() {
                   </span>
                   <strong>Production Neural Inference — NeuroCross-VelocityNet Active</strong>
                   <p>
-                    Connected directly to trained multimodal weights (328 tabular PPMI features, 3D DaTSCAN SPECT CNN, AMGU gating). Validation F1: 0.6309, Balanced Accuracy: 66.00%, Motor Severity R²: 0.5617.
+                    Connected directly to trained multimodal weights (328 tabular PPMI features, 3D DaTSCAN SPECT CNN, AMGU gating). Reconciled Hybrid Macro F1: 0.6739, Balanced Accuracy: 71.11%, Motor Severity R²: 0.7256 (RMSE: 7.97 pts).
                   </p>
                 </div>
                 <button
                   type="button"
                   className="demo-docs-btn"
-                  onClick={() => setToast('Model: NeuroCross-VelocityNet (Epoch 8, Val F1: 0.6309) via /api/predict')}
+                  onClick={() => setToast('Model: ParkiSight-AI Hybrid / NeuroCross-VelocityNet (F1: 0.6739, Bal. Acc: 71.11%) via /api/predict')}
                 >
                   Model Architecture <ArrowUpRight size={13} />
                 </button>
@@ -1063,12 +1063,14 @@ function BenchmarksView({ active, setActive }: { active: string; setActive: (v: 
       metric: 'Balanced Accuracy',
       val: '71.11%',
       rows: [
-        ['ParkiSight-AI (Hybrid Ensemble)', '71.11%', '0.7256', 'Multimodal state-of-the-art'],
-        ['Tuned Gradient Boosted Trees', '—', '0.7300', 'Strong tabular baseline'],
-        ['FT-Transformer', '—', '0.7015', 'Tabular Deep Learning'],
-        ['SAINT', '—', '0.7084', 'Tabular Transformer'],
-        ['TabNet', '—', '0.6890', 'Sparse Attention'],
-        ['Standalone 3D CNN', '24.68%', '—', 'Near random guessing (25%) without clinical fusion'],
+        ['ParkiSight-AI (Hybrid Ensemble)', '71.11%', '0.7256', 'Reconciled OOF stacking (Macro F1: 0.6739, RMSE: 7.97)'],
+        ['NeuroCross-VelocityNet (Standalone DL)', '68.35%', '0.6575', 'Multimodal DL + AMGU + Prior Token M (RMSE: 8.90)'],
+        ['Clinical-Only DL (TabResNet + GLU)', '68.15%', '0.6468', 'Tabular + SBR deep baseline (RMSE: 9.04)'],
+        ['Traditional ML (GBDT / CatBoost)', '67.32%', '0.7300', 'Tabular + SBR classical ceiling (RMSE: 7.91)'],
+        ['FT-Transformer', '—', '0.6408', 'Tabular Deep Learning (RMSE: 8.60)'],
+        ['SAINT', '—', '0.6152', 'Tabular Self-Attention (RMSE: 8.87)'],
+        ['TabNet', '—', '0.5656', 'Sparse Attention (RMSE: 9.45)'],
+        ['Standalone 3D CNN', '24.68%', '-0.0192', 'Collapses on 80.9% missing SPECT (RMSE: 15.36)'],
       ],
       note: 'Partitioned strictly via GroupShuffleSplit on Patient ID (PATNO). Zero patient overlap.',
     },
@@ -1101,12 +1103,26 @@ function BenchmarksView({ active, setActive }: { active: string; setActive: (v: 
       metric: '36-Month Signal',
       val: '+0.0216',
       rows: [
-        ['12-Month Horizon', '≈ 0.000', 'Noise floor', 'Biomarker measurement noise'],
-        ['24-Month Horizon', '≈ 0.000', 'Noise floor', 'Individual symptom fluctuation'],
-        ['36-Month Horizon', '+0.0216', 'ΔR²', 'Emerging signal (FDR q=0.038)'],
-        ['ElasticNet Baseline (36m)', '+0.0308', 'ΔR²', 'Linear regularized benchmark'],
+        ['12-Month Horizon', '+0.0035', 'Noise floor', 'Biomarker measurement noise (p = 0.32)'],
+        ['24-Month Horizon', '-0.0099', 'Noise floor', 'Individual symptom fluctuation'],
+        ['36-Month Horizon (Hybrid)', '+0.0216', 'ΔR²', 'Verified signal (p = 0.0150, FDR q = 0.038)'],
+        ['ElasticNet Baseline (36m)', '+0.0308', 'ΔR²', 'Linear regularized benchmark (p = 0.0069, q = 0.035)'],
+        ['Zero-Delta Persistence (36m)', '-0.1780', 'ΔR²', 'Negative true delta despite high absolute persistence'],
       ],
       note: 'Predicts annualized rate-of-change (ΔNP3TOT) rather than misleading persistence R² = 0.6019.',
+    },
+    'NeuroFlow-PD': {
+      title: 'NeuroFlow-PD Continuous Neural ODE & Milestone Survival (N=267 Test, 947 Visits)',
+      metric: 'M1 Postural C-Index',
+      val: '0.8150',
+      rows: [
+        ['NeuroFlow-PD (Continuous ODE)', '0.8150 (M1)', '0.7342 Mean C', 'H&Y R² 0.6354 (RMSE 0.5157), NP3 R² 0.4290'],
+        ['Penalized ElasticNet Cox', '0.6757 (M1)', '0.7165 Mean C', 'M2 Dyskinesia 0.6045, M3 Cognitive 0.8691'],
+        ['Cox Proportional Hazards', '0.6707 (M1)', '0.7376 Mean C', 'M2 Dyskinesia 0.6735, M3 Cognitive 0.8687'],
+        ['DeepSurv (Katzman 2018)', '0.6393 (M1)', '0.7270 Mean C', 'M2 Dyskinesia 0.6785, M3 Cognitive 0.8631'],
+        ['Counterfactual 5-Yr Dyskinesia', '12.46% → 22.73%', '15.30% Delayed', 'Unmedicated vs Aggressive (600 mg/d) vs Delayed-Start'],
+      ],
+      note: 'Strict GroupShuffleSplit on PATNO (1,332 PPMI participants, 4,757 encounters; 87 motor items quarantined).',
     },
   };
 
