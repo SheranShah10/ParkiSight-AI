@@ -39,6 +39,9 @@ export type InferenceInputs = {
   lrrk2: boolean;
   gba: boolean;
   apoe: boolean;
+  uploadedScanName?: string;
+  scanAsymmetryPct?: number;
+  scanSbrProxy?: number;
 };
 
 export type DemoInferenceResult = {
@@ -47,6 +50,7 @@ export type DemoInferenceResult = {
   gateWeight: number;
   latencyMs: number;
   activeRoute: 'multimodal' | 'prior-token';
+  scanSummary?: string;
   predictedStage?: number;
   stageName?: string;
   progressionDeltas?: {

@@ -23,7 +23,10 @@ function runServerlessCalibratedInference(inputs: InferenceInputs, startTime: nu
     (inputs.lrrk2 ? 2.5 : 0.0) +
     (inputs.gba ? 3.0 : 0.0) +
     (inputs.moca < 24 ? 3.8 : 0.0) -
-    (inputs.adl < 80 ? 0 : 3.0);
+    (inputs.adl < 80 ? 0 : 3.0) +
+    (hasSpect && inputs.uploadedScanName && inputs.scanAsymmetryPct !== undefined
+      ? inputs.scanAsymmetryPct * 0.22 + Math.max(0, 2.6 - (inputs.scanSbrProxy ?? 2.0)) * 3.8
+      : 0);
 
   // 2. Hoehn & Yahr Staging Probabilities (0..3)
   // Calibrated against NeuroCrossVelocityNet validation confusion matrix
@@ -63,9 +66,13 @@ function runServerlessCalibratedInference(inputs: InferenceInputs, startTime: nu
   // 3. Continuous Motor Severity (NP3TOT, 0..132 scale)
   // Calibrated against wide linear regression bypass (R2 = 0.5617)
   const estMotor = (inputs.updrs1 * 0.35 + inputs.updrs2 * 0.65) * 0.84;
+  const scanMotorShift =
+    hasSpect && inputs.uploadedScanName && inputs.scanAsymmetryPct !== undefined
+      ? inputs.scanAsymmetryPct * 0.12 + Math.max(0, 2.6 - (inputs.scanSbrProxy ?? 2.0)) * 2.2
+      : 0;
   const motorSeverity = Math.max(
     0,
-    Math.min(132, Math.round(estMotor + (inputs.saa === 'Positive' ? 2.5 : 0) + (inputs.moca < 24 ? 3.0 : 0)))
+    Math.min(132, Math.round(estMotor + scanMotorShift + (inputs.saa === 'Positive' ? 2.5 : 0) + (inputs.moca < 24 ? 3.0 : 0)))
   );
 
   // 4. Progression Velocity Vector (Delta NP3TOT at 12M, 24M, 36M)
@@ -86,6 +93,10 @@ function runServerlessCalibratedInference(inputs: InferenceInputs, startTime: nu
     gateWeight,
     latencyMs: elapsedMs,
     activeRoute: hasSpect ? 'multimodal' : 'prior-token',
+    scanSummary:
+      hasSpect && inputs.uploadedScanName
+        ? `${inputs.uploadedScanName} · Proxy SBR ${(inputs.scanSbrProxy ?? 2.0).toFixed(2)} · L/R Asymmetry ${(inputs.scanAsymmetryPct ?? 0).toFixed(1)}%`
+        : undefined,
     progressionDeltas: {
       '12Month': delta12,
       '24Month': delta24,

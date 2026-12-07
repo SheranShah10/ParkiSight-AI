@@ -11,6 +11,7 @@ import {
 import { runDemoInference, type DemoInferenceResult, type InferenceInputs } from './demo-inference';
 import { VERIFIED_BENCHMARKS, COMPARATOR_MODELS, COHORT_STROBE, ANTI_LEAKAGE_GUARDRAILS, XAI_DATA } from '@/lib/research-data';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import ScanUploadAnalyzer, { type AnalyzedScanPayload } from '@/components/interactive/ScanUploadAnalyzer';
 
 const roles = ['Clinician / Neurologist', 'Patient / Caregiver', 'Researcher / Trial Lead'] as const;
 type Role = (typeof roles)[number];
@@ -774,6 +775,14 @@ export default function Dashboard() {
                     <small>CONFIDENCE</small>
                   </div>
                 </div>
+
+                {/* Uploaded Scan Summary Chip */}
+                {inference?.scanSummary && (
+                  <div className="scan-summary-chip">
+                    <ScanLine size={13} />
+                    <span>{inference.scanSummary}</span>
+                  </div>
+                )}
 
                 {/* Probability Distribution */}
                 <div className="stage-prob-bars">

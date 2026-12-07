@@ -287,3 +287,91 @@ export const ANTI_LEAKAGE_GUARDRAILS = [
     implementation: 'A Cox Proportional Hazards model on study retention showed that baseline motor severity was not a statistically significant predictor of exit (HR = 1.008, 95% CI: 0.998–1.018, p = 0.12; age HR = 1.011, p = 0.09; disease duration HR = 1.015, p = 0.18). Although non-significance does not definitively prove Missing at Random (MAR), it supports its empirical plausibility against overt selective attrition.',
   },
 ];
+
+export const NEUROFLOW_COHORT = {
+  totalParticipants: 1332,
+  trainParticipants: 1065,
+  testParticipants: 267,
+  totalVisits: 4757,
+  testVisits: 947,
+  medicationRecords: 9937,
+  latentDim: 64,
+  lipschitzGamma: 0.5,
+  solver: 'Vectorized 4th-Order Runge-Kutta (RK4)',
+  staticPredictors: 22,
+};
+
+export const NEUROFLOW_POLICY_DETAILS = [
+  {
+    id: 'p1',
+    name: 'P1 · Natural History',
+    regimen: '0 mg/day Levodopa',
+    m1Risk: 2.63,
+    m2Dyskinesia: 12.46,
+    m3Cognitive: 4.69,
+    rmstDelta: '0.000 yr (Ref)',
+    clinicalTakeaway: 'Unmedicated natural progression baseline with lowest dyskinesia hazard (12.46%) but highest 5-year postural instability risk (2.63%).',
+  },
+  {
+    id: 'p3',
+    name: 'P3 · Delayed-Start (LEAP)',
+    regimen: '400 mg/day @ Year 2.5',
+    m1Risk: 2.48,
+    m2Dyskinesia: 15.30,
+    m3Cognitive: 4.37,
+    rmstDelta: '-0.029 yr',
+    clinicalTakeaway: 'Balances symptomatic delay and complication restraint: moderates 5-year dyskinesia to 15.30% while lowering postural risk to 2.48%.',
+  },
+  {
+    id: 'p2',
+    name: 'P2 · Early-Start',
+    regimen: '400 mg/day @ Year 1.0',
+    m1Risk: 2.18,
+    m2Dyskinesia: 19.93,
+    m3Cognitive: 3.83,
+    rmstDelta: '-0.130 yr',
+    clinicalTakeaway: 'Earlier functional protection drops M1 postural risk to 2.18%, while raising cumulative 5-year dyskinesia incidence to 19.93%.',
+  },
+  {
+    id: 'p4',
+    name: 'P4 · Aggressive Early',
+    regimen: '600 mg/day @ Day 0',
+    m1Risk: 1.78,
+    m2Dyskinesia: 22.73,
+    m3Cognitive: 3.21,
+    rmstDelta: '-0.237 yr',
+    clinicalTakeaway: 'Maximizes postural risk suppression (1.78% vs 2.63%) at the steepest trade-off: dyskinesia nearly doubles to 22.73% (-0.237 yr RMST).',
+  },
+];
+
+export const NEUROFLOW_LONGITUDINAL_BENCHMARKS = [
+  { model: 'NeuroFlow-PD (Continuous ODE)', updrsR2: '0.4290', updrsRmse: '11.41', hyR2: '0.6354', hyRmse: '0.5157', note: 'Continuous-time ODE without target carry-forward' },
+  { model: 'Discrete-Time GRU', updrsR2: '0.4326', updrsRmse: '11.37', hyR2: '0.6496', hyRmse: '0.5056', note: 'Discrete recurrent baseline' },
+  { model: 'CatBoost Regressor', updrsR2: '0.4531', updrsRmse: '11.16', hyR2: '0.5376', hyRmse: '0.5807', note: '-9.78 pp lower H&Y R² than NeuroFlow-PD' },
+  { model: 'LightGBM Regressor', updrsR2: '0.4329', updrsRmse: '11.37', hyR2: '0.5439', hyRmse: '0.5768', note: '-9.15 pp lower H&Y R² than NeuroFlow-PD' },
+  { model: 'ElasticNet Regressor', updrsR2: '0.3955', updrsRmse: '11.74', hyR2: '0.4819', hyRmse: '0.6147', note: 'Linear baseline' },
+];
+
+export const LITERATURE_BASELINE_GAPS = [
+  {
+    study: 'Sar et al. (2025) · Scientific Reports',
+    scope: 'Binary PD vs Healthy Control',
+    missingSpectHandling: 'Requires complete features simultaneously',
+    antiLeakage: 'Standard split without strict longitudinal PATNO isolation',
+    longitudinalSurvival: 'Cross-sectional snapshot only; no ΔNP3TOT or survival',
+  },
+  {
+    study: 'Dentamaro et al. (2024) · Scientific Reports',
+    scope: 'Binary screening (Acoustic + Gait)',
+    missingSpectHandling: 'No DaTSCAN SPECT or CSF α-Synuclein integration',
+    antiLeakage: 'Subject to acute somatic confounders (fatigue, anxiety)',
+    longitudinalSurvival: 'No MDS-UPDRS III severity or counterfactual therapy',
+  },
+  {
+    study: 'ParkiSight-AI + NeuroFlow-PD (2026)',
+    scope: '4-Class H&Y Staging + NP3TOT + 36m Δ + Survival',
+    missingSpectHandling: 'AMGU + Prior Token M retains 69.80% at 100% missing SPECT',
+    antiLeakage: '4-tier PATNO isolation, 33 Part III items excised, PDBP zero-shot',
+    longitudinalSurvival: 'Lipschitz RK4 Neural ODE (C=0.8150 M1) + 5-yr LEDD policies',
+  },
+];

@@ -15,6 +15,8 @@ import EvidenceExplorer from '@/components/evidence/EvidenceExplorer';
 import ExplainabilityViewer from '@/components/evidence/ExplainabilityViewer';
 import SpiralBiomarkerTest from '@/components/interactive/SpiralBiomarkerTest';
 import BiomarkerRadar from '@/components/interactive/BiomarkerRadar';
+import ScanUploadAnalyzer from '@/components/interactive/ScanUploadAnalyzer';
+import NeuroFlowExplorer from '@/components/interactive/NeuroFlowExplorer';
 import type { AnatomyFocus, SliceMode } from '@/lib/types';
 import { Activity, ArrowRight, ArrowUpRight, ShieldCheck, ChevronDown, Sparkles, Layers, Cpu, HeartPulse } from 'lucide-react';
 
