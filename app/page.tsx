@@ -17,6 +17,10 @@ import SpiralBiomarkerTest from '@/components/interactive/SpiralBiomarkerTest';
 import BiomarkerRadar from '@/components/interactive/BiomarkerRadar';
 import ScanUploadAnalyzer from '@/components/interactive/ScanUploadAnalyzer';
 import NeuroFlowExplorer from '@/components/interactive/NeuroFlowExplorer';
+import HowItWorksStrip from '@/components/interactive/HowItWorksStrip';
+import LaymanFaqSection from '@/components/interactive/LaymanFaqSection';
+import GlossaryTerm from '@/components/ui/GlossaryTerm';
+import { useLanguageMode } from '@/components/theme/LanguageModeContext';
 import type { AnatomyFocus, SliceMode } from '@/lib/types';
 import { Activity, ArrowRight, ArrowUpRight, ShieldCheck, ChevronDown, Sparkles, Layers, Cpu, HeartPulse } from 'lucide-react';
 
@@ -38,6 +42,7 @@ export default function Home() {
   const [sliceMode, setSliceMode] = useState<SliceMode>('axial');
   const [anatomyFocus, setAnatomyFocus] = useState<AnatomyFocus>('overview');
   const [labelsOn, setLabelsOn] = useState(true);
+  const { isPlain } = useLanguageMode();
 
   // Monitor scroll for subtle 3D camera progression
   useEffect(() => {
@@ -97,8 +102,21 @@ export default function Home() {
               </h1>
 
               <p className="hero-narrative-lead">
-                An interactive exploration of Parkinson&apos;s disease, longitudinal neuroimaging sparsity, and
-                explainable multimodal machine learning.
+                {isPlain ? (
+                  <>
+                    A clear, interactive guide to how Parkinson&apos;s affects the brain—and how our AI supports doctors{' '}
+                    <strong>even when expensive brain scans are unavailable</strong> at 4 out of 5 checkups.
+                  </>
+                ) : (
+                  <>
+                    An interactive exploration of Parkinson&apos;s disease, longitudinal{' '}
+                    <GlossaryTerm
+                      term="neuroimaging sparsity"
+                      plainDefinition="Most follow-up clinic visits do not include a new brain scan because SPECT imaging is expensive and uses mild radioactive dye."
+                    />
+                    , and explainable multimodal machine learning.
+                  </>
+                )}
               </p>
 
               {/* Verified Scientific Metrics Summary Strip */}
@@ -192,10 +210,13 @@ export default function Home() {
           </div>
 
           <div className="hero-scroll-cue">
-            <span>EXPLORE THE FIVE-CHAPTER EXHIBITION</span>
+            <span>{isPlain ? 'SCROLL FOR PLAIN-ENGLISH OVERVIEW' : 'EXPLORE THE FIVE-CHAPTER EXHIBITION'}</span>
             <ChevronDown size={14} className="cue-bounce" />
           </div>
         </section>
+
+        {/* 4-Step Plain-English Bridge Band */}
+        <HowItWorksStrip />
 
         {/* =================================================================== */}
         {/* SCENE 02 — THE INVISIBLE SIGNAL (DaTSCAN & Dopamine Imaging)        */}
@@ -213,9 +234,27 @@ export default function Home() {
                 A signal beneath the <span className="serif-highlight">surface.</span>
               </h2>
               <p className="editorial-copy">
-                Parkinson&apos;s disease begins deep within the basal ganglia, where dopaminergic neurons in the
-                substantia nigra pars compacta degenerate. ¹²³I-DaTSCAN SPECT imaging allows researchers to visualize
-                presynaptic dopamine transporter (DAT) binding density in the striatum.
+                {isPlain ? (
+                  <>
+                    Parkinson&apos;s starts deep inside the brain&apos;s movement control center, where cells that produce{' '}
+                    <strong>dopamine</strong> (our smooth-motion messenger) slowly wear down. A specialized{' '}
+                    <GlossaryTerm
+                      term="DaTSCAN SPECT"
+                      plainDefinition="A medical brain scan that lights up dopamine nerve endings—glowing bright commas in healthy brains, and shrinking to faint dots in Parkinson's."
+                    />{' '}
+                    lets doctors see that change directly, or you can upload a scan below to test.
+                  </>
+                ) : (
+                  <>
+                    Parkinson&apos;s disease begins deep within the basal ganglia, where dopaminergic neurons in the
+                    substantia nigra pars compacta degenerate.{' '}
+                    <GlossaryTerm
+                      term="¹²³I-DaTSCAN SPECT"
+                      plainDefinition="A nuclear brain imaging scan that highlights dopamine transporter proteins inside the striatum."
+                    />{' '}
+                    allows researchers to visualize presynaptic dopamine transporter (DAT) binding density in the striatum.
+                  </>
+                )}
               </p>
             </div>
 
@@ -250,9 +289,20 @@ export default function Home() {
                 When the evidence is <span className="serif-highlight">incomplete.</span>
               </h2>
               <p className="editorial-copy">
-                Across a decade of longitudinal patient observation in the PPMI study, over <strong>80.9% of visits lack 3D DaTSCAN SPECT imaging</strong>.
-                Scans are costly and involve radioactive tracer injection. A clinically useful system cannot assume
-                that imaging is always available, nor can it hallucinate synthetic brain scans.
+                {isPlain ? (
+                  <>
+                    Across 10 years of clinic checkups, <strong>over 4 out of 5 visits (80.9%) do NOT have a brain scan</strong>{' '}
+                    because scans are costly and use mild radiation. Unlike older tools that crash or invent fake brain
+                    images when a scan is missing, ParkiSight-AI keeps working safely from clinical symptom records.
+                  </>
+                ) : (
+                  <>
+                    Across a decade of longitudinal patient observation in the PPMI study, over{' '}
+                    <strong>80.9% of visits lack 3D DaTSCAN SPECT imaging</strong>. Scans are costly and involve radioactive
+                    tracer injection. A clinically useful system cannot assume that imaging is always available, nor can
+                    it hallucinate synthetic brain scans.
+                  </>
+                )}
               </p>
             </div>
 
@@ -277,9 +327,24 @@ export default function Home() {
                 Two sources. <span className="serif-highlight">One research question.</span>
               </h2>
               <p className="editorial-copy">
-                NeuroCross-VelocityNet aligns 328 longitudinal clinical, biofluid, and genetic features with 448
-                spatial tokens from 3D DaTSCAN SPECT. When the scan drops away, an <strong>Adaptive Modality Gating Unit (AMGU)</strong> and
-                a <strong>learnable prior token (<em>M</em>)</strong> dynamically re-route evidence to clinical history.
+                {isPlain ? (
+                  <>
+                    Our AI listens to two witnesses at once: <strong>daily health &amp; lab history</strong> and{' '}
+                    <strong>3D brain scans</strong>. When a scan isn&apos;t available, an{' '}
+                    <GlossaryTerm
+                      term="Adaptive Gate (AMGU)"
+                      plainDefinition="A smart traffic controller inside the AI that automatically shifts weight from brain scans to clinical history whenever a scan is missing."
+                    />{' '}
+                    smoothly relies on the patient&apos;s symptom and lab history instead.
+                  </>
+                ) : (
+                  <>
+                    NeuroCross-VelocityNet aligns 328 longitudinal clinical, biofluid, and genetic features with 448
+                    spatial tokens from 3D DaTSCAN SPECT. When the scan drops away, an{' '}
+                    <strong>Adaptive Modality Gating Unit (AMGU)</strong> and a{' '}
+                    <strong>learnable prior token (<em>M</em>)</strong> dynamically re-route evidence to clinical history.
+                  </>
+                )}
               </p>
             </div>
 
@@ -402,6 +467,9 @@ export default function Home() {
             <EvidenceExplorer />
           </div>
         </section>
+
+        {/* Plain-English FAQ & Clinical Safety Clarification */}
+        <LaymanFaqSection />
 
         {/* =================================================================== */}
         {/* SECTION 09 — FINAL CALL TO ACTION (Enter the Live CDSS Workstation) */}

@@ -11,6 +11,8 @@ import {
 import { runDemoInference, type DemoInferenceResult, type InferenceInputs } from './demo-inference';
 import { VERIFIED_BENCHMARKS, COMPARATOR_MODELS, COHORT_STROBE, ANTI_LEAKAGE_GUARDRAILS, XAI_DATA } from '@/lib/research-data';
 import ThemeToggle from '@/components/theme/ThemeToggle';
+import LanguageModeToggle from '@/components/theme/LanguageModeToggle';
+import { useLanguageMode } from '@/components/theme/LanguageModeContext';
 import ScanUploadAnalyzer, { type AnalyzedScanPayload } from '@/components/interactive/ScanUploadAnalyzer';
 
 const roles = ['Clinician / Neurologist', 'Patient / Caregiver', 'Researcher / Trial Lead'] as const;
@@ -122,6 +124,30 @@ export default function Dashboard() {
   const [checkinSaved, setCheckinSaved] = useState(false);
   const [enrichment, setEnrichment] = useState(38.4);
   const [slice, setSlice] = useState<'Axial z=60' | 'Coronal y=64' | 'Sagittal x=64' | 'Negative control z=15'>('Axial z=60');
+  const { isPlain } = useLanguageMode();
+  const [healthInfo, setHealthInfo] = useState<{ status: string; label: string }>({
+    status: 'checking',
+    label: 'SERVERLESS CALIBRATED',
+  });
+
+  const checkApiHealth = useCallback(async (notify = false) => {
+    try {
+      const res = await fetch('/api/health');
+      if (!res.ok) throw new Error('Health fetch failed');
+      const data = await res.json();
+      const isGpu = data.backendStatus === 'online' || data.backendStatus === 'connected';
+      const lbl = isGpu ? 'PYTORCH GPU ONLINE' : 'SERVERLESS CALIBRATED ENGINE';
+      setHealthInfo({ status: isGpu ? 'gpu' : 'serverless', label: lbl });
+      if (notify) setToast(`API Gateway Healthy · ${lbl}`);
+    } catch {
+      setHealthInfo({ status: 'offline', label: 'LOCAL FALLBACK' });
+      if (notify) setToast('Using local calibrated client fallback');
+    }
+  }, []);
+
+  useEffect(() => {
+    checkApiHealth(false);
+  }, [checkApiHealth]);
 
   const patient = patients.find((item) => item.id === patientId) ?? patients[0];
   const patientView = role.startsWith('Patient');
@@ -163,6 +189,70 @@ export default function Dashboard() {
 
   const updateInput = <K extends keyof InputState>(key: K, value: InputState[K]) =>
     setInputs((current) => ({ ...current, [key]: value }));
+
+  async function applyScenarioPreset(preset: 'healthy' | 'early_no_scan' | 'moderate_scan') {
+    const nextInputs: InputState =
+      preset === 'healthy'
+        ? { updrs1: 3, updrs2: 2, moca: 29, adl: 100, epworth: 4, scopa: 5, spectAvailable: false, nfL: 9.2, saa: 'Negative', lrrk2: false, gba: false, apoe: false }
+        : preset === 'early_no_scan'
+        ? { updrs1: 11, updrs2: 14, moca: 27, adl: 90, epworth: 7, scopa: 14, spectAvailable: false, nfL: 13.8, saa: 'Positive', lrrk2: false, gba: false, apoe: false }
+        : { updrs1: 22, updrs2: 29, moca: 24, adl: 75, epworth: 12, scopa: 25, spectAvailable: true, nfL: 22.4, saa: 'Positive', lrrk2: true, gba: false, apoe: false, uploadedScanName: 'Preset_Moderate_Asymmetric.png', scanAsymmetryPct: 31.4, scanSbrProxy: 1.48 };
+    setInputs(nextInputs);
+    setInferState('running');
+    try {
+      const result = await runDemoInference(nextInputs);
+      setInference(result);
+      setInferState('complete');
+      setToast(
+        preset === 'healthy'
+          ? 'Loaded Healthy Control baseline preset'
+          : preset === 'early_no_scan'
+          ? 'Loaded Early PD (Prior Token M · No Scan) preset'
+          : 'Loaded Moderate PD (Multimodal + Scan) preset'
+      );
+    } catch {
+      setInferState('ready');
+    }
+  }
+
+  function exportPrintableHtml() {
+    const plainStageMeaning = [
+      'No manifest motor signs detected in this profile (Healthy / Prodromal range).',
+      'Mild symptoms typically affecting one side of the body while balance stays steady.',
+      'Symptoms involve both sides of the body, while balance reflexes remain preserved.',
+      'Balance and postural stability begin to be affected—in-person pull test recommended.',
+    ][selectedStage];
+
+    const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ParkiSight-AI Encounter Report - ${patient.id}</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 20px;color:#181c1b;line-height:1.55}
+h1{font-size:22px;margin-bottom:4px;color:#0f4c48}.tag{font-size:11px;letter-spacing:1px;color:#248a7a;font-weight:700}
+.box{border:1px solid #d1dbd8;border-radius:8px;padding:16px;margin:16px 0;background:#f8faf9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.warn{background:#fff4ed;border-left:4px solid #c2410c;padding:12px;font-size:13px}
+@media print{.no-print{display:none}}</style></head>
+<body>
+<div class="tag">PARKISIGHT-AI · RESEARCH DECISION SUPPORT REPORT</div>
+<h1>Patient Summary: ${patient.name} (${patient.id})</h1>
+<p>Visit: <strong>${visit}</strong> · Medication State: <strong>${medication}</strong> · Brain Scan Status: <strong>${inputs.spectAvailable ? 'Available' : 'Unavailable (Prior Token M)'}</strong></p>
+<div class="box">
+  <div class="grid">
+    <div><strong>Estimated Stage:</strong><br>${stageNames[selectedStage]} (${Math.max(...probabilities)}% confidence)</div>
+    <div><strong>Motor Movement Score:</strong><br>${motorScore} / 132 (MDS-UPDRS Part III)</div>
+  </div>
+  <p style="margin-top:12px"><strong>In Plain English:</strong> ${plainStageMeaning}</p>
+</div>
+<div class="box"><strong>AI Evidence Balance (AMGU):</strong> Clinical History ${(100 - gateWeight * 100).toFixed(1)}% · Imaging/Prior Token ${(gateWeight * 100).toFixed(1)}%</div>
+<div class="warn"><strong>Medical Disclaimer:</strong> Research decision support preview only. Not an approved medical diagnosis. Always review with a certified movement disorder specialist.</div>
+<button class="no-print" onclick="window.print()" style="margin-top:16px;padding:10px 18px;background:#0f4c48;color:#fff;border:none;border-radius:6px;cursor:pointer">Print / Save as PDF</button>
+</body></html>`;
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${patient.id}-${visit}-Summary-Report.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setToast('Printable summary report (.html) downloaded');
+  }
 
   async function handleInference() {
     if (inferState === 'running') return;
@@ -400,9 +490,16 @@ export default function Dashboard() {
               </div>
             )}
 
-            <span className="research-status-pill">
-              <i className="status-dot-active" /> SIMULATION ENVIRONMENT
-            </span>
+            <button
+              type="button"
+              className={`research-status-pill engine-ping-btn status-${healthInfo.status}`}
+              onClick={() => checkApiHealth(true)}
+              title="Click to test live /api/health gateway status"
+            >
+              <i className="status-dot-active" /> {healthInfo.label}
+            </button>
+
+            <LanguageModeToggle compact />
 
             <ThemeToggle />
 
@@ -605,7 +702,24 @@ export default function Dashboard() {
                   <span className="panel-chip">Interactive</span>
                 </div>
 
-                <div className="input-domain-heading">CLINIMETRIC SCORES ({visit.toUpperCase()})</div>
+                <div className="quick-presets-bar">
+                  <span className="preset-bar-label">QUICK TRY-IT SCENARIOS:</span>
+                  <div className="preset-pills-group">
+                    <button type="button" className="quick-preset-pill" onClick={() => applyScenarioPreset('healthy')}>
+                      Healthy Baseline
+                    </button>
+                    <button type="button" className="quick-preset-pill" onClick={() => applyScenarioPreset('early_no_scan')}>
+                      Early PD (No Scan)
+                    </button>
+                    <button type="button" className="quick-preset-pill warn" onClick={() => applyScenarioPreset('moderate_scan')}>
+                      Moderate PD (With Scan)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="input-domain-heading">
+                  {isPlain ? `SYMPTOM & DAILY TASK SCORES (${visit.toUpperCase()})` : `CLINIMETRIC SCORES (${visit.toUpperCase()})`}
+                </div>
                 <div className="sliders-dual-grid">
                   <SliderField
                     label="MDS-UPDRS Part I"
@@ -802,6 +916,26 @@ export default function Dashboard() {
                     <strong className="prob-big">{Math.max(...probabilities)}%</strong>
                     <small>CONFIDENCE</small>
                   </div>
+                </div>
+
+                {/* Plain-English Layman Result Translator */}
+                <div className={`plain-result-translator stage-level-${selectedStage}`}>
+                  <div className="translator-head">
+                    <Sparkles size={13} />
+                    <span>WHAT THIS RESULT MEANS IN PLAIN ENGLISH</span>
+                  </div>
+                  <p>
+                    {selectedStage === 0 &&
+                      `Profile aligns with Healthy / Non-manifest baseline (Movement score ${motorScore}/132). No significant bilateral motor disability pattern detected.`}
+                    {selectedStage === 1 &&
+                      `Mild early signs typically affecting one side of the body (Movement score ${motorScore}/132). Daily independence usually remains high.`}
+                    {selectedStage === 2 &&
+                      `Moderate symptoms affecting both sides of the body (Movement score ${motorScore}/132), while balance reflexes remain stable. ${
+                        inputs.spectAvailable ? 'Both scan and symptom records contributed.' : 'Estimated safely without requiring a brain scan.'
+                      }`}
+                    {selectedStage === 3 &&
+                      `Signals suggest possible balance / postural instability risk (Movement score ${motorScore}/132). An in-person doctor pull-test check is strongly advised.`}
+                  </p>
                 </div>
 
                 {/* Uploaded Scan Summary Chip */}
@@ -1042,6 +1176,9 @@ export default function Dashboard() {
             <div className="note-modal-actions">
               <button type="button" className="ws-action-btn" onClick={exportNote}>
                 <Download size={14} /> Download Clinical Note (.txt)
+              </button>
+              <button type="button" className="ws-action-btn outline-btn" onClick={exportPrintableHtml}>
+                <Download size={14} /> Printable Report (.html)
               </button>
               <button type="button" className="ws-action-btn outline-btn" onClick={exportJson}>
                 <FileJson2 size={14} /> Export HL7 FHIR JSON

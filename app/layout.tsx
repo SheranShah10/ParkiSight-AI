@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import { LanguageModeProvider } from '@/components/theme/LanguageModeContext';
 
 export const metadata: Metadata = {
   title: 'ParkiSight-AI — Explainable Parkinson’s Disease Progression Research',
@@ -60,7 +61,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        <LanguageModeProvider>{children}</LanguageModeProvider>
+      </body>
     </html>
   );
 }

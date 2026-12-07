@@ -6,6 +6,7 @@ import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { Scan, Layers, Info, Sparkles, Scissors, ArrowDown, X, Zap, RotateCcw } from 'lucide-react';
 import type { AnatomyFocus, SliceMode } from '@/lib/types';
+import { useLanguageMode } from '@/components/theme/LanguageModeContext';
 
 type BrainSceneProps = {
   progress?: number;
@@ -617,6 +618,7 @@ export default function RealBrainScene({
   const [showDossier, setShowDossier] = useState(false);
   const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
   const [dbsActive, setDbsActive] = useState(false);
+  const { isPlain } = useLanguageMode();
   const controlsRef = useRef<any>(null);
   const isUserInteractingRef = useRef<boolean>(false);
   const [reticleCoords, setReticleCoords] = useState<{
@@ -809,7 +811,9 @@ export default function RealBrainScene({
               </div>
               <div className="roi-hud-title">Authentic Cerebral Cortex & Deep Striatum</div>
               <div className="roi-hud-desc">
-                Genuine anatomical human brain surface mesh derived from CT/MRI volumetric segmentation. Displays physiological gyri, sulci, and lobes.
+                {isPlain
+                  ? 'Outer folded brain surface. Drag to spin 360° or click "Striatum" to look deep inside where Parkinson’s starts.'
+                  : 'Genuine anatomical human brain surface mesh derived from CT/MRI volumetric segmentation. Displays physiological gyri, sulci, and lobes.'}
               </div>
               <div className="roi-hud-meta">
                 <span>Left Drag: Orbit</span>
@@ -836,7 +840,9 @@ export default function RealBrainScene({
               </div>
               <div className="roi-hud-title">The Striatum (Caudate & Putamen)</div>
               <div className="roi-hud-desc">
-                Cortex rendered translucent. The striatum serves as the critical entry gate for dopaminergic projections from the substantia nigra pars compacta.
+                {isPlain
+                  ? 'The outer brain is now transparent so you can see the deep movement relay (Striatum)—where dopamine signals drop in Parkinson’s disease.'
+                  : 'Cortex rendered translucent. The striatum serves as the critical entry gate for dopaminergic projections from the substantia nigra pars compacta.'}
               </div>
               <div className="roi-hud-meta">
                 <span className="roi-highlight-green">Bilateral Architecture</span>
@@ -863,7 +869,9 @@ export default function RealBrainScene({
               </div>
               <div className="roi-hud-title">Caput, Corpus & Cauda Nuclei Caudati</div>
               <div className="roi-hud-desc">
-                Arched C-shaped subcortical structure bordering the lateral ventricles. Coordinates associative frontostriatal circuits and habit planning.
+                {isPlain
+                  ? 'Movement & Habit Planning Hub (Caudate). Usually stays healthier longer in early Parkinson’s compared to the putamen.'
+                  : 'Arched C-shaped subcortical structure bordering the lateral ventricles. Coordinates associative frontostriatal circuits and habit planning.'}
               </div>
               <div className="roi-hud-meta">
                 <span>Volume: ~3,240 mm³</span>
@@ -890,7 +898,9 @@ export default function RealBrainScene({
               </div>
               <div className="roi-hud-title">Putamen (Lentiform Nucleus)</div>
               <div className="roi-hud-desc">
-                Lateral lentiform nucleus. Primary site of presynaptic nigrostriatal dopaminergic denervation in early-stage Parkinson&apos;s disease.
+                {isPlain
+                  ? 'Fine Movement Control Center (Putamen). This is the first area that loses dopamine nerve endings in early Parkinson’s disease.'
+                  : 'Lateral lentiform nucleus. Primary site of presynaptic nigrostriatal dopaminergic denervation in early-stage Parkinson’s disease.'}
               </div>
               <div className="roi-hud-meta">
                 <span>Volume: ~4,120 mm³</span>
