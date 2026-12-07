@@ -54,10 +54,10 @@ function runServerlessCalibratedInference(inputs: InferenceInputs, startTime: nu
 
   const predictedStage = stageProbabilities.indexOf(Math.max(...stageProbabilities));
   const stageNames = [
-    'Stage 0 (Unilateral)',
-    'Stage 1 (Unilateral/Axial)',
-    'Stage 2 (Bilateral/Axial)',
-    'Stage 3 (Bilateral/Postural)',
+    'Stage 0 (Control / Prodromal)',
+    'Stage 1 (Unilateral)',
+    'Stage 2 (Bilateral)',
+    'Stage 3 (Bilateral / Postural Instability)',
   ];
 
   // 3. Continuous Motor Severity (NP3TOT, 0..132 scale)
@@ -92,19 +92,19 @@ function runServerlessCalibratedInference(inputs: InferenceInputs, startTime: nu
       '36Month': delta36,
     },
     topBiomarkers: [
-      { feature: 'MDS_NP2PTOT (Part II Motor Daily Living)', impact: 0.245 },
-      { feature: 'TEMPORAL_Motor_Lag1 (Baseline Motor Prior)', impact: 0.218 },
-      { feature: 'SCOPA_AUT (Autonomic Symptom Load)', impact: 0.165 },
-      { feature: 'SAA Fluorometry Kinetics (Fmax 150h)', impact: 0.148 },
-      { feature: 'Epworth Sleepiness Score (ESS)', impact: 0.129 },
+      { feature: 'CSF α-Synuclein SAA Kinetics (Fmax / t50)', impact: 0.342 },
+      { feature: 'Schwab & England ADL Score', impact: 0.315 },
+      { feature: 'MDS-UPDRS Part II (Motor Daily Living)', impact: 0.284 },
+      { feature: 'Serum Neurofilament Light (NfL)', impact: 0.248 },
+      { feature: 'SCOPA-AUT (Autonomic Symptom Load)', impact: 0.174 },
     ],
-    modelVersion: 'ParkiSight-AI NeuroCross-VelocityNet (Calibrated Serverless)',
+    modelVersion: 'ParkiSight-AI Hybrid / NeuroCross-VelocityNet (Calibrated Serverless)',
     modelConnection: 'serverless_calibrated_mode',
     validationMetrics: {
-      stageF1: 0.6309,
-      balancedAccuracy: 0.6600,
-      motorR2: 0.5617,
-      motorRMSE: 9.51,
+      stageF1: 0.6739,
+      balancedAccuracy: 0.7111,
+      motorR2: 0.7256,
+      motorRMSE: 7.97,
     },
   };
 }

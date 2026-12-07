@@ -11,3 +11,5 @@ venv/
 .venv/
 .env
 .env.local
+capture_*.js
+screenshots/

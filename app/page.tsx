@@ -132,7 +132,7 @@ export default function Home() {
               <div className="hero-academic-footnote">
                 <ShieldCheck size={14} />
                 <span>
-                  GroupShuffleSplit by PATNO · Zero patient overlap across partitions · All 33 Part III items excised
+                  GroupShuffleSplit by PATNO · Zero patient overlap · All 33 Part III items excised · NeuroFlow-PD M1 Survival C = 0.8150
                 </span>
               </div>
             </div>
@@ -381,8 +381,8 @@ export default function Home() {
                 The results, without <span className="serif-highlight">the noise.</span>
               </h2>
               <p className="editorial-copy">
-                Examine our verified held-out evaluation on PPMI (N=221) and zero-shot external validation on PDBP (N=1,120)
-                across classification, regression, and rate-of-change disease progression forecasting.
+                Examine our verified held-out evaluation on PPMI (ParkiSight-AI N=221; NeuroFlow-PD Continuous Neural ODE N=267) and zero-shot external validation on PDBP (N=1,120)
+                across 4-class staging, continuous motor severity, rate-of-change progression velocity, and competing milestone survival.
               </p>
             </div>
 

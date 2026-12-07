@@ -167,7 +167,37 @@ export const VERIFIED_BENCHMARKS: ResearchMetric[] = [
     source: 'Research Manuscript Section 4.6, Table 7',
     verificationStatus: 'manuscript-reported',
     methodology: 'Targeted to annualized delta ΔNP3TOT. Short horizons (12m and 24m) sit near noise floor (ΔR² ≈ 0.000). At 36 months, a statistically verified signal emerges (+0.0216, ElasticNet +0.0308, Benjamini-Hochberg FDR q = 0.038).',
-    limitations: '~98% of rate-of-change variance remains unexplained. Naive persistence models claim deceptive R² ≈ 0.60 due solely to patient autocorrelation.',
+    limitations: '~98% of rate-of-change variance remains unexplained. Naive zero-delta persistence yields ΔR² = -0.1780 at 36m despite claiming deceptive absolute R² ≈ 0.60 due solely to patient autocorrelation.',
+  },
+  {
+    id: 'neuroflow-m1-survival',
+    label: 'NeuroFlow-PD M1 Postural Survival',
+    value: 0.8150,
+    displayValue: '0.8150',
+    unit: 'C-Index',
+    task: 'Competing milestone survival discrimination (Hoehn & Yahr ≥ 3)',
+    dataset: 'PPMI Continuous (N=1,332)',
+    modelVersion: 'NeuroFlow-PD (Continuous Neural ODE)',
+    evaluationSplit: 'Patient-isolated test cohort (N=267, 947 encounters)',
+    source: 'NeuroFlow-PD Manuscript Table 2 (phase3_full_benchmark_results.json)',
+    verificationStatus: 'verified',
+    methodology: 'Lipschitz-bounded Neural ODE (RK4 integrator) with discrete observation jump updaters and causal pharmacological disentanglement on exact decimal timelines. Outperforms Penalized ElasticNet Cox (0.6757), Cox-PH (0.6707), GBSA (0.6504), and DeepSurv (0.6393) by +13.9 to +17.6 percentage points (Overall Mean C = 0.7342).',
+    limitations: 'Baseline Cox-PH achieves higher Milestone 3 cognitive C-index (0.8687 vs. 0.7437) and DeepSurv leads slightly on Milestone 2 dyskinesia (0.6785 vs. 0.6439); external multi-center validation is pending.',
+  },
+  {
+    id: 'neuroflow-continuous-ode',
+    label: 'NeuroFlow-PD Continuous H&Y R²',
+    value: 0.6354,
+    displayValue: '0.6354',
+    unit: 'R²',
+    task: 'Continuous-time longitudinal staging & motor trajectory',
+    dataset: 'PPMI Continuous (N=1,332)',
+    modelVersion: 'NeuroFlow-PD (Continuous Neural ODE)',
+    evaluationSplit: 'Patient-isolated test cohort (N=267, 947 encounters)',
+    source: 'NeuroFlow-PD Manuscript Table 1 (phase3_full_benchmark_results.json)',
+    verificationStatus: 'verified',
+    methodology: 'Evaluated strictly without target carry-forward (87 motor exam items quarantined). Achieves H&Y R² = 0.6354 (RMSE = 0.5157), surpassing CatBoost (0.5376), LightGBM (0.5439), and ElasticNet (0.4819), with UPDRS-III R² = 0.4290 [95% CI: 0.372–0.482] (RMSE 11.41, MAE 8.14).',
+    limitations: 'Naive baseline persistence reaches UPDRS-III R² = 0.5418 and H&Y R² = 0.7036 purely via baseline autocorrelation; counterfactual Phase 4 trajectories exhibit residual observational indication confounding in unconstrained exogenous drift.',
   },
 ];
 
@@ -181,12 +211,29 @@ export const MASKING_CURVE_DATA = [
 ];
 
 export const COMPARATOR_MODELS = [
-  { name: 'ParkiSight-AI (Hybrid Ensemble)', stagingBalAcc: '71.11%', motorR2: '0.7256', rmse: '7.97 pts', modality: 'Multimodal (3D SPECT + 328 Clinical)', note: 'State-of-the-art across both staging and regression' },
-  { name: 'Tuned Gradient Boosted Trees (XGB/LGBM)', stagingBalAcc: '—', motorR2: '0.7300', rmse: '7.89 pts', modality: 'Tabular Only', note: 'Strong tabular baseline; cannot directly process 3D volumes' },
-  { name: 'FT-Transformer (Gorishniy et al.)', stagingBalAcc: '—', motorR2: '0.7015', rmse: '8.31 pts', modality: 'Tabular Deep Learning', note: 'Standard tabular attention architecture' },
-  { name: 'SAINT (Somepalli et al.)', stagingBalAcc: '—', motorR2: '0.7084', rmse: '8.22 pts', modality: 'Self-Attention Tabular', note: 'Intersample and interfeature transformer' },
-  { name: 'TabNet (Arik & Pfister)', stagingBalAcc: '—', motorR2: '0.6890', rmse: '8.48 pts', modality: 'Sparse Attention', note: 'Sequential attention mechanism' },
-  { name: 'Standalone 3D CNN (Volume Only)', stagingBalAcc: '24.68%', motorR2: '—', rmse: '—', modality: '3D SPECT Imaging Only', note: 'Near random guessing (25%) on 4 stages without clinical context' },
+  { name: 'ParkiSight-AI (Hybrid Ensemble)', stagingBalAcc: '71.11%', motorR2: '0.7256', rmse: '7.97 pts', modality: 'Multimodal (3D SPECT + 328 Clinical)', note: 'Reconciled OOF stacking (Macro F1: 0.6739, Overall Acc: 75.69%)' },
+  { name: 'NeuroCross-VelocityNet (Standalone DL)', stagingBalAcc: '68.35%', motorR2: '0.6575', rmse: '8.90 pts', modality: 'Multimodal Deep Learning', note: 'Cross-Attention + AMGU + Learnable Prior Token M (Macro F1: 0.6437)' },
+  { name: 'Clinical-Only DL (TabResNet + GLU)', stagingBalAcc: '68.15%', motorR2: '0.6468', rmse: '9.04 pts', modality: 'Tabular + SBR Deep', note: 'Gated tabular deep baseline without 3D SPECT branch' },
+  { name: 'Traditional ML (GBDT / CatBoost / ElasticNet)', stagingBalAcc: '67.32%', motorR2: '0.7300', rmse: '7.91 pts', modality: 'Tabular + SBR Classical', note: 'Strong tabular ceiling (Macro F1: 0.6480); cannot process 3D volumes' },
+  { name: 'FT-Transformer (Gorishniy et al.)', stagingBalAcc: '—', motorR2: '0.6408', rmse: '8.60 pts', modality: 'Tabular Deep Learning', note: '5-fold patient-isolated tabular attention baseline' },
+  { name: 'SAINT (Somepalli et al.)', stagingBalAcc: '—', motorR2: '0.6152', rmse: '8.87 pts', modality: 'Self-Attention Tabular', note: 'Intersample and interfeature tabular transformer' },
+  { name: 'TabNet (Arik & Pfister)', stagingBalAcc: '—', motorR2: '0.5656', rmse: '9.45 pts', modality: 'Sparse Attention', note: 'Sequential tabular attention baseline' },
+  { name: 'Standalone 3D CNN (Volume Only)', stagingBalAcc: '24.68%', motorR2: '-0.0192', rmse: '15.36 pts', modality: '3D SPECT Imaging Only', note: 'Collapses on 80.9% missing longitudinal SPECT visits' },
+];
+
+export const NEUROFLOW_SURVIVAL_MODELS = [
+  { name: 'NeuroFlow-PD (Continuous Neural ODE)', m1: '0.8150', m2: '0.6439', m3: '0.7437', meanC: '0.7342', highlight: true },
+  { name: 'Cox Proportional Hazards (Cox-PH)', m1: '0.6707', m2: '0.6735', m3: '0.8687', meanC: '0.7376', highlight: false },
+  { name: 'Penalized ElasticNet Cox', m1: '0.6757', m2: '0.6045', m3: '0.8691', meanC: '0.7165', highlight: false },
+  { name: 'DeepSurv (Katzman et al., 2018)', m1: '0.6393', m2: '0.6785', m3: '0.8631', meanC: '0.7270', highlight: false },
+  { name: 'Gradient Boosting Survival (GBSA)', m1: '0.6504', m2: '0.6370', m3: '0.8251', meanC: '0.7041', highlight: false },
+];
+
+export const NEUROFLOW_COUNTERFACTUAL_POLICIES = [
+  { policy: 'P1: Natural History (0 mg/d)', m1Risk: '2.63%', m2Risk: '12.46%', m3Risk: '4.69%', m2DeltaRmst: 'Ref (0.000 yr)' },
+  { policy: 'P3: Delayed-Start (400 mg/d @ Yr 2.5)', m1Risk: '2.48%', m2Risk: '15.30%', m3Risk: '4.37%', m2DeltaRmst: '-0.029 yr' },
+  { policy: 'P2: Early-Start (400 mg/d @ Yr 1.0)', m1Risk: '2.18%', m2Risk: '19.93%', m3Risk: '3.83%', m2DeltaRmst: '-0.130 yr' },
+  { policy: 'P4: Aggressive (600 mg/d @ Day 0)', m1Risk: '1.78%', m2Risk: '22.73%', m3Risk: '3.21%', m2DeltaRmst: '-0.237 yr' },
 ];
 
 export const XAI_DATA = {
