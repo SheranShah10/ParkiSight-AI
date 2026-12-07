@@ -226,6 +226,11 @@ export default function Home() {
             <div style={{ marginTop: '48px' }}>
               <SpiralBiomarkerTest />
             </div>
+
+            {/* Interactive Neuroimaging Scan Upload & Screening Module */}
+            <div style={{ marginTop: '48px' }}>
+              <ScanUploadAnalyzer />
+            </div>
           </div>
         </section>
 
@@ -323,7 +328,7 @@ export default function Home() {
             <div className="section-chapter-tag">
               <span>CASE STUDY</span>
               <span className="tag-line" />
-              <span>LONGITUDINAL TRACKING</span>
+              <span>LONGITUDINAL TRACKING &amp; NEUROFLOW-PD</span>
             </div>
 
             <div className="editorial-split-header">
@@ -338,6 +343,11 @@ export default function Home() {
 
             {/* Interactive Patient Timeline Explorer */}
             <PatientTimeline />
+
+            {/* NeuroFlow-PD Continuous Neural ODE, Milestone Survival & Counterfactual Simulator */}
+            <div id="neuroflow" style={{ marginTop: '48px' }}>
+              <NeuroFlowExplorer />
+            </div>
           </div>
         </section>
 

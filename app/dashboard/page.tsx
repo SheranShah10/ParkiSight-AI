@@ -732,6 +732,34 @@ export default function Dashboard() {
                   />
                 </div>
 
+                {/* Uploaded Scan / Neuroimaging Analyzer */}
+                <div style={{ marginTop: '14px' }}>
+                  <ScanUploadAnalyzer
+                    compact
+                    onScanAnalyzed={(payload: AnalyzedScanPayload | null) => {
+                      if (payload) {
+                        setInputs((current) => ({
+                          ...current,
+                          spectAvailable: true,
+                          uploadedScanName: payload.fileName,
+                          scanAsymmetryPct: payload.asymmetryPct,
+                          scanSbrProxy: payload.sbrProxy,
+                        }));
+                        setInference(null);
+                        setToast(`Scan analyzed: ${payload.fileName} (Proxy SBR ${payload.sbrProxy})`);
+                      } else {
+                        setInputs((current) => ({
+                          ...current,
+                          uploadedScanName: undefined,
+                          scanAsymmetryPct: undefined,
+                          scanSbrProxy: undefined,
+                        }));
+                        setInference(null);
+                      }
+                    }}
+                  />
+                </div>
+
                 <div className="run-inference-action">
                   <button
                     type="button"
