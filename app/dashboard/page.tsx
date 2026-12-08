@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import {
   Activity, ArrowRight, ArrowUpRight, Bell, Brain, CalendarDays,
   Check, ChevronDown, CircleAlert, ClipboardCheck, Download, FileJson2,
-  HeartPulse, LayoutDashboard, Menu, ScanLine, Search, Settings, ShieldCheck,
-  Stethoscope, Users, X, Zap, ChartNoAxesCombined, Info, Sparkles
+  HeartPulse, LayoutDashboard, LogOut, Menu, Pill, ScanLine, Search, Settings, ShieldCheck,
+  Stethoscope, TrendingUp, Users, X, Zap, ChartNoAxesCombined, Info, Sparkles
 } from 'lucide-react';
 import { runDemoInference, type DemoInferenceResult, type InferenceInputs } from './demo-inference';
 import { VERIFIED_BENCHMARKS, COMPARATOR_MODELS, COHORT_STROBE, ANTI_LEAKAGE_GUARDRAILS, XAI_DATA } from '@/lib/research-data';
@@ -14,6 +14,31 @@ import ThemeToggle from '@/components/theme/ThemeToggle';
 import LanguageModeToggle from '@/components/theme/LanguageModeToggle';
 import { useLanguageMode } from '@/components/theme/LanguageModeContext';
 import ScanUploadAnalyzer, { type AnalyzedScanPayload } from '@/components/interactive/ScanUploadAnalyzer';
+import NeuroFlowPanel from '@/components/dashboard/NeuroFlowPanel';
+import {
+  PatientDailyCheckinView,
+  PatientMedicationView,
+  PatientTimelineAndTestsView,
+  PatientVisitPreparationView,
+} from '@/components/dashboard/PatientCompanionViews';
+import {
+  DEFAULT_MEDICATIONS,
+  DEFAULT_PATIENT_CHECKINS,
+  DEFAULT_PREP_QUESTIONS,
+  getFirstName,
+  getInitials,
+  loadActiveUser,
+  loadCheckins,
+  loadMedications,
+  loadPrepQuestions,
+  saveCheckins,
+  saveMedications,
+  savePrepQuestions,
+  type DailyCheckinEntry,
+  type MedicationItem,
+  type PrepQuestion,
+  type UserAccount,
+} from '@/lib/user-store';
 
 const roles = ['Clinician / Neurologist', 'Patient / Caregiver', 'Researcher / Trial Lead'] as const;
 type Role = (typeof roles)[number];
@@ -68,9 +93,15 @@ const stageDescriptions = [
   'Postural instability / Fall risk',
 ];
 
-const patientNav = ['Overview', 'My timeline', 'Visit preparation'];
-const researchNav = ['Overview', 'Benchmarks', 'Cohort audit'];
-const clinicianNav = ['Overview', 'Patients', 'Benchmarks'];
+const patientNav = [
+  'Daily Check-In',
+  'Medications & ON/OFF',
+  'My Timeline & Tests',
+  'NeuroFlow-PD Outlook',
+  'Visit Preparation',
+];
+const researchNav = ['Overview', 'NeuroFlow-PD', 'Benchmarks', 'Cohort audit'];
+const clinicianNav = ['Overview', 'Patients', 'NeuroFlow-PD', 'Benchmarks'];
 
 function SliderField({
   label,
@@ -105,6 +136,7 @@ function SliderField({
 }
 
 export default function Dashboard() {
+  const [activeUser, setActiveUserState] = useState<UserAccount | null>(null);
   const [role, setRole] = useState<Role>(roles[0]);
   const [patientId, setPatientId] = useState(patients[0].id);
   const [tab, setTab] = useState('Overview');
@@ -120,8 +152,9 @@ export default function Dashboard() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [activeBenchmark, setActiveBenchmark] = useState('PPMI held-out');
-  const [checkin, setCheckin] = useState({ movement: 6, sleep: 5, mood: 7, energy: 6, medication: true });
-  const [checkinSaved, setCheckinSaved] = useState(false);
+  const [checkins, setCheckins] = useState<DailyCheckinEntry[]>(DEFAULT_PATIENT_CHECKINS);
+  const [medications, setMedications] = useState<MedicationItem[]>(DEFAULT_MEDICATIONS);
+  const [prepQuestions, setPrepQuestions] = useState<PrepQuestion[]>(DEFAULT_PREP_QUESTIONS);
   const [enrichment, setEnrichment] = useState(38.4);
   const [slice, setSlice] = useState<'Axial z=60' | 'Coronal y=64' | 'Sagittal x=64' | 'Negative control z=15'>('Axial z=60');
   const { isPlain } = useLanguageMode();
@@ -153,6 +186,18 @@ export default function Dashboard() {
   const patientView = role.startsWith('Patient');
   const researcherView = role.startsWith('Researcher');
   const navItems = patientView ? patientNav : researcherView ? researchNav : clinicianNav;
+  const accountId = activeUser?.id ?? 'guest-patient';
+  const displayUserName =
+    activeUser?.fullName ||
+    (patientView ? 'Guest Patient' : researcherView ? 'Muhammad Sheran / Sami Ur Rehman' : 'Dr. Ayesha Malik');
+  const displayUserSubtitle =
+    activeUser?.institution ||
+    activeUser?.email ||
+    (patientView ? 'Personal Companion Account' : researcherView ? 'Lead Researchers' : 'Movement Disorder Specialist');
+  const totalUserLedd = useMemo(
+    () => medications.reduce((sum, m) => sum + m.leddEquivalent, 0),
+    [medications]
+  );
   const probabilities = inference?.stageProbabilities ?? patient.probabilities;
   const selectedStage = probabilities.indexOf(Math.max(...probabilities));
   const motorScore = inference?.motorScore ?? patient.motor;
@@ -165,9 +210,20 @@ export default function Dashboard() {
   );
 
   useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get('role');
-    const match = roles.find((item) => item === value);
-    if (match) setRole(match);
+    const storedUser = loadActiveUser();
+    if (storedUser) {
+      setActiveUserState(storedUser);
+    }
+    const urlRole = new URLSearchParams(window.location.search).get('role');
+    const matchedUrlRole = roles.find((item) => item === urlRole);
+    const resolvedRole = matchedUrlRole ?? storedUser?.role ?? roles[0];
+    setRole(resolvedRole);
+    setTab(resolvedRole.startsWith('Patient') ? 'Daily Check-In' : 'Overview');
+
+    const uid = storedUser?.id ?? 'guest-patient';
+    setCheckins(loadCheckins(uid));
+    setMedications(loadMedications(uid));
+    setPrepQuestions(loadPrepQuestions(uid));
   }, []);
 
   useEffect(() => {
@@ -370,14 +426,106 @@ h1{font-size:22px;margin-bottom:4px;color:#0f4c48}.tag{font-size:11px;letter-spa
     setToast('Encounter summary note downloaded');
   }
 
-  function saveCheckin() {
-    setCheckinSaved(true);
-    setToast('Daily wellness record recorded for this session');
+  function addCheckinEntry(entry: Omit<DailyCheckinEntry, 'id' | 'date' | 'timestamp'>) {
+    const newItem: DailyCheckinEntry = {
+      ...entry,
+      id: `chk_${Date.now().toString(36)}`,
+      date: new Date().toISOString().slice(0, 10),
+      timestamp: new Date().toISOString(),
+    };
+    const updated = [newItem, ...checkins];
+    setCheckins(updated);
+    saveCheckins(accountId, updated);
+    setToast(`Daily check-in saved to ${getFirstName(displayUserName)}'s journal`);
+  }
+
+  function toggleMedTaken(id: string) {
+    const updated = medications.map((m) => (m.id === id ? { ...m, takenToday: !m.takenToday } : m));
+    setMedications(updated);
+    saveMedications(accountId, updated);
+    setToast('Medication dosing log updated');
+  }
+
+  function addMedication(med: Omit<MedicationItem, 'id' | 'takenToday'>) {
+    const updated = [...medications, { ...med, id: `med_${Date.now().toString(36)}`, takenToday: false }];
+    setMedications(updated);
+    saveMedications(accountId, updated);
+    setToast(`${med.name} added to your schedule`);
+  }
+
+  function deleteMedication(id: string) {
+    const updated = medications.filter((m) => m.id !== id);
+    setMedications(updated);
+    saveMedications(accountId, updated);
+    setToast('Medication removed from schedule');
+  }
+
+  function togglePrepQuestion(id: string) {
+    const updated = prepQuestions.map((q) => (q.id === id ? { ...q, checked: !q.checked } : q));
+    setPrepQuestions(updated);
+    savePrepQuestions(accountId, updated);
+  }
+
+  function addPrepQuestion(text: string) {
+    const updated = [...prepQuestions, { id: `q_${Date.now().toString(36)}`, text, checked: false }];
+    setPrepQuestions(updated);
+    savePrepQuestions(accountId, updated);
+    setToast('Question added to your doctor visit checklist');
+  }
+
+  function deletePrepQuestion(id: string) {
+    const updated = prepQuestions.filter((q) => q.id !== id);
+    setPrepQuestions(updated);
+    savePrepQuestions(accountId, updated);
+  }
+
+  function exportPatientSummary() {
+    const included = checkins.filter((c) => c.includeInDoctorNote);
+    const avgMob = included.length
+      ? (included.reduce((s, c) => s + c.movement, 0) / included.length).toFixed(1)
+      : 'N/A';
+    const avgTrem = included.length
+      ? (included.reduce((s, c) => s + c.tremor, 0) / included.length).toFixed(1)
+      : 'N/A';
+    const summaryText =
+      `PARKISIGHT-AI + NEUROFLOW-PD · PERSONAL PATIENT VISIT SUMMARY\n` +
+      `=============================================================\n` +
+      `Patient Account: ${displayUserName}\n` +
+      `Generated Date: ${new Date().toLocaleDateString('en-US')}\n` +
+      `Scheduled Daily LEDD: ${totalUserLedd} mg/day (${medications.length} doses)\n\n` +
+      `RECENT DAILY CHECK-IN SUMMARY (${included.length} entries)\n` +
+      `- Average Mobility & Balance: ${avgMob} / 10\n` +
+      `- Average Tremor Intensity: ${avgTrem} / 10\n` +
+      `- Wearing-Off / OFF Days: ${included.filter((c) => c.medState !== 'ON').length}\n` +
+      `- Dyskinesia Noted Days: ${included.filter((c) => c.dyskinesiaNoted).length}\n\n` +
+      `RECENT LOG ENTRIES:\n` +
+      included
+        .slice(0, 7)
+        .map(
+          (c) =>
+            `  [${c.date}] Mobility ${c.movement}/10, Tremor ${c.tremor}/10, Stiffness ${c.stiffness}/10, Sleep ${c.sleep}/10 | Med: ${c.medState} (${c.leddMg} mg) | Note: ${c.note}`
+        )
+        .join('\n') +
+      `\n\nCURRENT MEDICATION SCHEDULE (4-CHANNEL PHARMACOLOGY):\n` +
+      medications
+        .map((m) => `  - ${m.scheduleTime}: ${m.name} [${m.drugClass}] ${m.doseMg} mg (LEDD ${m.leddEquivalent} mg)`)
+        .join('\n') +
+      `\n\nQUESTIONS FOR MY NEUROLOGIST:\n` +
+      prepQuestions.map((q) => `  [${q.checked ? 'x' : ' '}] ${q.text}`).join('\n') +
+      `\n\nDisclaimer: Personal patient-logged journal for clinical discussion; not a standalone medical diagnosis.`;
+
+    const url = URL.createObjectURL(new Blob([summaryText], { type: 'text/plain' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${displayUserName.replace(/\s+/g, '_')}-ParkiSight-Visit-Summary.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setToast(`Visit summary downloaded for ${displayUserName}`);
   }
 
   function changeRole(nextRole: Role) {
     setRole(nextRole);
-    setTab('Overview');
+    setTab(nextRole.startsWith('Patient') ? 'Daily Check-In' : 'Overview');
     setMobileMenu(false);
   }
 
@@ -402,13 +550,19 @@ h1{font-size:22px;margin-bottom:4px;color:#0f4c48}.tag{font-size:11px;letter-spa
         <nav className="sidebar-nav-menu" aria-label="Workspace navigation">
           {navItems.map((item) => {
             const Icon =
-              item.includes('Patient') || item === 'My timeline'
+              item.includes('Patient')
                 ? Users
+                : item.includes('Medication')
+                ? Pill
+                : item.includes('NeuroFlow')
+                ? TrendingUp
+                : item.includes('Timeline')
+                ? Activity
                 : item.includes('Benchmark')
                 ? ChartNoAxesCombined
                 : item.includes('audit') || item.includes('Audit')
                 ? ShieldCheck
-                : item.includes('preparation')
+                : item.includes('Preparation') || item.includes('preparation')
                 ? ClipboardCheck
                 : LayoutDashboard;
             return (
@@ -439,12 +593,24 @@ h1{font-size:22px;margin-bottom:4px;color:#0f4c48}.tag{font-size:11px;letter-spa
 
         <div className="sidebar-user-footer">
           <div className="user-avatar-badge">
-            {patientView ? 'TM' : researcherView ? 'SB' : 'AM'}
+            {getInitials(displayUserName)}
           </div>
-          <div className="user-text">
-            <b>{patientView ? 'Tariq Mahmood' : researcherView ? 'Muhammad Sheran / Sami Ur Rehman' : 'Dr. Ayesha Malik'}</b>
-            <small>{patientView ? 'Patient #3401 (Islamabad)' : researcherView ? 'Lead Researchers' : 'Movement Disorder Specialist'}</small>
+          <div className="user-text" style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+              {displayUserName}
+            </b>
+            <small style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+              {displayUserSubtitle}
+            </small>
           </div>
+          <Link
+            href="/auth"
+            className="icon-action-btn"
+            title="Switch account or create new account"
+            aria-label="Switch account"
+          >
+            <LogOut size={14} />
+          </Link>
         </div>
       </aside>
 
@@ -643,29 +809,48 @@ h1{font-size:22px;margin-bottom:4px;color:#0f4c48}.tag{font-size:11px;letter-spa
           {/* Secondary Views Routing */}
           {tab === 'Patients' && !patientView && !researcherView ? (
             <PatientsView onSelect={selectPatient} />
+          ) : tab === 'NeuroFlow-PD' && !patientView ? (
+            <NeuroFlowPanel />
           ) : tab === 'Benchmarks' ? (
             <BenchmarksView active={activeBenchmark} setActive={setActiveBenchmark} />
           ) : tab === 'Cohort audit' ? (
             <CohortAuditView enrichment={enrichment} setEnrichment={setEnrichment} />
           ) : patientView ? (
-            tab === 'My timeline' ? (
-              <PatientTimelineView />
-            ) : tab === 'Visit preparation' ? (
-              <VisitPreparationView onExport={exportNote} />
+            tab === 'Medications & ON/OFF' ? (
+              <PatientMedicationView
+                userName={displayUserName}
+                meds={medications}
+                onToggleTaken={toggleMedTaken}
+                onAddMed={addMedication}
+                onDeleteMed={deleteMedication}
+              />
+            ) : tab === 'My Timeline & Tests' ? (
+              <PatientTimelineAndTestsView userName={displayUserName} entries={checkins} />
+            ) : tab === 'NeuroFlow-PD Outlook' ? (
+              <NeuroFlowPanel patientFriendly userLeddMg={totalUserLedd} />
+            ) : tab === 'Visit Preparation' ? (
+              <PatientVisitPreparationView
+                userName={displayUserName}
+                entries={checkins}
+                meds={medications}
+                questions={prepQuestions}
+                onToggleQuestion={togglePrepQuestion}
+                onAddQuestion={addPrepQuestion}
+                onDeleteQuestion={deletePrepQuestion}
+                onExportSummary={exportPatientSummary}
+              />
             ) : (
-              <PatientOverviewView
-                checkin={checkin}
-                setCheckin={(val) => {
-                  setCheckin(val);
-                  setCheckinSaved(false);
-                }}
-                onSave={saveCheckin}
-                onPrep={() => setTab('Visit preparation')}
-                saved={checkinSaved}
+              <PatientDailyCheckinView
+                userName={displayUserName}
+                entries={checkins}
+                totalLeddMg={totalUserLedd}
+                onAddEntry={addCheckinEntry}
+                onNavigate={(nextTab) => setTab(nextTab)}
               />
             )
           ) : researcherView ? (
             <ResearchOverviewView
+              onNeuroFlow={() => setTab('NeuroFlow-PD')}
               onBenchmarks={() => setTab('Benchmarks')}
               onAudit={() => setTab('Cohort audit')}
             />
@@ -1446,7 +1631,15 @@ function CohortAuditView({
   );
 }
 
-function ResearchOverviewView({ onBenchmarks, onAudit }: { onBenchmarks: () => void; onAudit: () => void }) {
+function ResearchOverviewView({
+  onNeuroFlow,
+  onBenchmarks,
+  onAudit,
+}: {
+  onNeuroFlow: () => void;
+  onBenchmarks: () => void;
+  onAudit: () => void;
+}) {
   return (
     <div className="ws-subview">
       <div className="research-summary-tiles">
@@ -1461,9 +1654,9 @@ function ResearchOverviewView({ onBenchmarks, onAudit }: { onBenchmarks: () => v
           <small>N=1,120 · 100% Missing SPECT</small>
         </div>
         <div className="summary-tile">
-          <span className="tile-label">ANTI-LEAKAGE</span>
-          <strong className="tile-val">0 OVERLAP</strong>
-          <small>PATNO Isolated GroupShuffleSplit</small>
+          <span className="tile-label">NEUROFLOW-PD M1</span>
+          <strong className="tile-val">0.8150</strong>
+          <small>Postural Survival C-Index (ODE)</small>
         </div>
         <div className="summary-tile">
           <span className="tile-label">36-MO SIGNAL</span>
@@ -1473,157 +1666,27 @@ function ResearchOverviewView({ onBenchmarks, onAudit }: { onBenchmarks: () => v
       </div>
 
       <div className="research-actions-dual">
+        <div className="action-card" onClick={onNeuroFlow}>
+          <h4>NeuroFlow-PD Neural ODE &amp; Counterfactuals (Paper 2)</h4>
+          <p>Simulate 4 Levodopa dosing policies, causal symptomatic disentanglement, and 5-year milestone survival.</p>
+          <button type="button" className="ws-action-btn">
+            Open NeuroFlow-PD Simulator <ArrowUpRight size={14} />
+          </button>
+        </div>
         <div className="action-card" onClick={onBenchmarks}>
           <h4>Inspect Research Benchmarks</h4>
-          <p>Compare performance against TabNet, FT-Transformer, SAINT, and standalone 3D CNN.</p>
+          <p>Compare performance against TabNet, FT-Transformer, SAINT, Cox-PH, DeepSurv, and standalone 3D CNN.</p>
           <button type="button" className="ws-action-btn">
             Open Benchmark Explorer <ArrowUpRight size={14} />
           </button>
         </div>
         <div className="action-card" onClick={onAudit}>
-          <h4>Cohort Integrity & Trial Protocol</h4>
+          <h4>Cohort Integrity &amp; Trial Protocol</h4>
           <p>Review the STROBE flow, SWEDD rationale, and trial enrichment sample size simulator.</p>
           <button type="button" className="ws-action-btn">
             Open Cohort Audit <ArrowUpRight size={14} />
           </button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function PatientOverviewView({
-  checkin,
-  setCheckin,
-  onSave,
-  onPrep,
-  saved,
-}: {
-  checkin: { movement: number; sleep: number; mood: number; energy: number; medication: boolean };
-  setCheckin: (v: { movement: number; sleep: number; mood: number; energy: number; medication: boolean }) => void;
-  onSave: () => void;
-  onPrep: () => void;
-  saved: boolean;
-}) {
-  const fields: [keyof typeof checkin, string][] = [
-    ['movement', 'Movement & Balance Stability'],
-    ['sleep', 'Sleep Quality & Restfulness'],
-    ['mood', 'Mood & Mental Clarity'],
-    ['energy', 'Daily Physical Energy'],
-  ];
-
-  return (
-    <div className="ws-subview patient-subview">
-      <div className="patient-hero-banner">
-        <div>
-          <span className="patient-welcome-tag">DAILY REFLECTION</span>
-          <h3>How are you feeling today, Jordan?</h3>
-          <p>
-            Logging your daily patterns helps you and your neurologist see how medications and activities support
-            your well-being over time.
-          </p>
-        </div>
-      </div>
-
-      <div className="daily-sliders-box">
-        {fields.map(([key, label]) => (
-          <label key={key} className="patient-slider-row">
-            <div className="slider-text-row">
-              <span>{label}</span>
-              <strong>{checkin[key]}/10</strong>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="10"
-              value={checkin[key] as number}
-              onChange={(e) => setCheckin({ ...checkin, [key]: Number(e.target.value) })}
-              className="ws-slider"
-            />
-            <div className="patient-endpoints">
-              <span>0 (Challenging day)</span>
-              <span>10 (Feeling great)</span>
-            </div>
-          </label>
-        ))}
-
-        <label className="checkbox-row med-timing-row">
-          <input
-            type="checkbox"
-            checked={checkin.medication}
-            onChange={(e) => setCheckin({ ...checkin, medication: e.target.checked })}
-          />
-          <span>Include my medication timing in my doctor visit notes</span>
-        </label>
-
-        <div className="patient-save-bar">
-          <button type="button" className="ws-action-btn" onClick={onSave}>
-            {saved ? 'Daily Record Saved' : 'Save Today’s Check-in'} {saved ? <Check size={14} /> : <ArrowUpRight size={14} />}
-          </button>
-          <button type="button" className="text-prep-btn" onClick={onPrep}>
-            Prepare for My Next Doctor Visit →
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PatientTimelineView() {
-  return (
-    <div className="ws-subview">
-      <div className="subview-header">
-        <div>
-          <span className="scientific-tag">PERSONAL TIMELINE</span>
-          <h3>Your Longitudinal Stability Chart</h3>
-          <p>Illustrative stability tracking across clinical study milestones.</p>
-        </div>
-      </div>
-
-      <div className="patient-chart-card">
-        <div className="chart-svg-wrap">
-          <svg viewBox="0 0 620 160" preserveAspectRatio="none" role="img" aria-label="Stability timeline">
-            <path
-              d="M0 110 C60 100 80 122 130 93 S205 112 255 79 S325 95 375 67 S450 82 495 54 S560 65 620 36"
-              fill="none"
-              stroke="#D85C42"
-              strokeWidth="3"
-            />
-          </svg>
-        </div>
-        <div className="chart-timeline-labels">
-          <span>Baseline</span>
-          <span>Month 06</span>
-          <span>Month 12</span>
-          <span>Month 24</span>
-          <span>Month 36</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function VisitPreparationView({ onExport }: { onExport: () => void }) {
-  return (
-    <div className="ws-subview">
-      <div className="subview-header">
-        <div>
-          <span className="scientific-tag">APPOINTMENT PREPARATION</span>
-          <h3>Questions to Share With Your Doctor</h3>
-          <p>A simple checklist to organize your thoughts before your next neurological consultation.</p>
-        </div>
-      </div>
-
-      <div className="prep-checklist-card">
-        <ul className="prep-list">
-          <li>Note any times when tremors or stiffness felt more pronounced during the day.</li>
-          <li>Bring an up-to-date schedule of your Levodopa and other medication dosing times.</li>
-          <li>Write down any sleep disruptions or daytime fatigue you noticed this month.</li>
-          <li>Ask your doctor if any changes in your walking or balance require therapy adjustments.</li>
-        </ul>
-        <button type="button" className="ws-action-btn" onClick={onExport}>
-          <Download size={14} /> Download Visit Summary Guide (.txt)
-        </button>
       </div>
     </div>
   );
